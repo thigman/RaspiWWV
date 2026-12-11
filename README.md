@@ -17,9 +17,10 @@ The installer adds a timer that updates `/dev/rtc0` only after the system
 reports synchronized time and the date is in the safe range described below.
 
 Run these commands as the normal Pi user from the repository directory. The
-user needs access to the audio device. The installer uses sudo, installs
-`alsa-utils` and `mpg123`, and creates a systemd service pointing to this
-checkout and Python interpreter. Keep the checkout in place.
+user needs access to the audio device and GPIO. The installer uses sudo,
+installs `alsa-utils`, `mpg123` and `python3-rpi.gpio`, and creates systemd
+services for audio and LED (and optionally the OLED) pointing to this checkout
+and Python interpreter. Keep the checkout in place.
 
 If upgrading from the old cron installation, use `crontab -e` to remove its
 `@reboot ... runWWV.sh` entry first. Also remove any separately installed
@@ -29,12 +30,29 @@ players may compete for the device. The installer does not replace your crontab.
 ```sh
 ./installWWV.sh
 sudo systemctl status raspiwwv-audio.service
+sudo systemctl status raspiwwv-led.service
 ```
 
 Audio begins on the next UTC minute boundary. Test the audio device separately
 with `aplay /usr/share/sounds/alsa/Front_Center.wav`. The service starts at boot
 and restarts after a failure, including a player error or a player that hangs.
 The journal retains errors rather than discarding them.
+
+### Blinking status LED
+
+Connect the LED anode (+) to physical pin 11 (BCM GPIO17) through a 470-ohm
+resistor, and connect the cathode (-) to physical pin 14 (GND). The
+`raspiwwv-led.service` blinks continuously: 250 ms on and 750 ms off. It runs
+independently of the audio service and turns the LED off when stopped.
+
+```sh
+sudo systemctl status raspiwwv-led.service
+sudo systemctl disable --now raspiwwv-led.service
+```
+
+The installer installs the GPIO library for the system Python. If using a
+virtual environment, make it with `--system-site-packages` so it can import
+`RPi.GPIO`.
 
 ### Automatic RTC updates
 
