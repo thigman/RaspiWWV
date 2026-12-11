@@ -35,9 +35,9 @@ if [[ ${1:-} == "--oled" ]]; then
 fi
 
 sudo apt-get update
-sudo apt-get install -y alsa-utils mpg123
+sudo apt-get install -y alsa-utils mpg123 python3-rpi.gpio
 tmp=$(mktemp -d)
-trap 'rm -f "$tmp/raspiwwv-audio.service" "$tmp/raspiwwv-oled.service" "$tmp/raspiwwv-rtc.service" "$tmp/raspiwwv-rtc.timer"; rmdir "$tmp"' EXIT
+trap 'rm -f "$tmp/raspiwwv-audio.service" "$tmp/raspiwwv-led.service" "$tmp/raspiwwv-oled.service" "$tmp/raspiwwv-rtc.service" "$tmp/raspiwwv-rtc.timer"; rmdir "$tmp"' EXIT
 
 write_unit() {
     local name=$1 script=$2 description=$3
@@ -61,6 +61,7 @@ EOF
 }
 
 write_unit raspiwwv-audio.service wwv_simulator.py "RaspiWWV audio"
+write_unit raspiwwv-led.service led_blink.py "RaspiWWV blinking LED"
 if [[ ${1:-} == "--oled" ]]; then
     write_unit raspiwwv-oled.service clockOLED.py "RaspiWWV OLED clock"
 fi
@@ -92,8 +93,10 @@ sudo systemctl enable raspiwwv-rtc.timer
 sudo systemctl restart raspiwwv-rtc.timer
 sudo systemctl enable raspiwwv-audio.service
 sudo systemctl restart raspiwwv-audio.service
+sudo systemctl enable raspiwwv-led.service
+sudo systemctl restart raspiwwv-led.service
 if [[ ${1:-} == "--oled" ]]; then
     sudo systemctl enable raspiwwv-oled.service
     sudo systemctl restart raspiwwv-oled.service
 fi
-echo "Services installed. Check: systemctl status raspiwwv-audio.service"
+echo "Services installed. Check: systemctl status raspiwwv-audio.service raspiwwv-led.service"

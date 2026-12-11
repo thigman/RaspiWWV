@@ -46,13 +46,16 @@ if [ "$1" = install ]; then cp "$4" "$FAKE_OUTPUT/$(basename "$5")"; fi
     def test_installs_independent_services_and_restarts_them(self):
         result = self.install("--oled")
         self.assertEqual(result.returncode, 0, result.stderr)
-        for name, script in [("audio", "wwv_simulator.py"), ("oled", "clockOLED.py")]:
+        for name, script in [("audio", "wwv_simulator.py"), ("led", "led_blink.py"),
+                             ("oled", "clockOLED.py")]:
             unit = (self.output / f"raspiwwv-{name}.service").read_text()
             self.assertIn(f'ExecStart="{self.bin}/fake-python" -u "{REPO}/{script}"', unit)
             self.assertIn("Restart=always", unit)
             self.assertIn("StartLimitIntervalSec=0", unit)
             self.assertIn(f"systemctl restart raspiwwv-{name}.service",
                           (self.output / "commands").read_text())
+        self.assertIn("apt-get install -y alsa-utils mpg123 python3-rpi.gpio",
+                      (self.output / "commands").read_text())
 
     def test_installs_rtc_timer_even_without_oled(self):
         result = self.install()
@@ -76,7 +79,7 @@ if [ "$1" = install ]; then cp "$4" "$FAKE_OUTPUT/$(basename "$5")"; fi
     def test_generated_units_are_accepted_by_systemd(self):
         result = self.install("--oled")
         self.assertEqual(result.returncode, 0, result.stderr)
-        for name in ("audio", "oled", "rtc"):
+        for name in ("audio", "led", "oled", "rtc"):
             result = subprocess.run(
                 ["systemd-analyze", "verify", str(self.output / f"raspiwwv-{name}.service")],
                 capture_output=True, text=True,
